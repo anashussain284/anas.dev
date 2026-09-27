@@ -109,8 +109,15 @@ const portfolioData = {
 
     testimonials: [
         { 
+            name: "Theeshna Philipose", 
+            title: "Key Accounts Manager",
+            photo: "", 
+            text: "Anas quickly grasped core product systems at Waybeo. His technical acumen, fast learning, and strong ownership made him a truly dependable engineering partner.",
+            linkedInUrl: "https://www.linkedin.com/in/anashussain284/details/recommendations/"
+        },
+        { 
             name: "Sekhar C", 
-            title: "Technical Lead & Engineering Manager",
+            title: "CEO & Engineering Manager",
             photo: "", 
             text: "Anas Hussain has demonstrated exceptional skill and leadership. I've worked closely with him for 3 years and his dedication to high-quality code is unmatched.",
             linkedInUrl: "https://www.linkedin.com/in/anashussain284/details/recommendations/"
