@@ -1,4 +1,4 @@
-// Network Canvas Animation Background (Preserved & Restrained)
+// Network Canvas Animation Background
 const canvas = document.getElementById('networkCanvas');
 const ctx = canvas ? canvas.getContext('2d') : null;
 let points = [];
@@ -50,9 +50,9 @@ animateBackground();
 window.addEventListener('resize', initCanvas);
 
 const app = document.getElementById('app-root');
-let fetchedArticles = [];
+let allArticles = [];
+let hasFetchedRemote = false;
 
-// Global State for Articles & Interactive Detail Views
 window.articleState = {
     currentPage: 1,
     itemsPerPage: 9,
@@ -60,96 +60,118 @@ window.articleState = {
     selectedTag: "all"
 };
 
-window.selectedProjectId = portfolioData.proofOfWorkProjects[0]?.id || null;
+window.selectedProjectId = (portfolioData.proofOfWorkProjects && portfolioData.proofOfWorkProjects[0])
+    ? portfolioData.proofOfWorkProjects[0].id
+    : null;
 
-// Fetch Dev.to Articles with Fallback, Tag Parsing & ID Descending Sorting
-async function fetchDevToArticles() {
-    if (fetchedArticles.length > 0) return fetchedArticles;
+function getFallbackArticles() {
+    return (portfolioData.blogs || [])
+        .map(b => ({
+            ...b,
+            id: Number(b.id),
+            tags: Array.isArray(b.tags) ? b.tags.map(t => String(t).toLowerCase().trim()) : ['php', 'laravel']
+        }))
+        .sort((a, b) => b.id - a.id);
+}
+
+allArticles = getFallbackArticles();
+
+async function syncDevToArticles() {
+    if (hasFetchedRemote) return allArticles;
+    hasFetchedRemote = true;
 
     try {
-        const response = await fetch(`https://dev.to/api/articles?username=${portfolioData.devToUsername}&per_page=1000`);
-        if (!response.ok) throw new Error('Dev.to response error');
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 3500);
+        const response = await fetch(
+            `https://dev.to/api/articles?username=${encodeURIComponent(portfolioData.devToUsername)}&per_page=1000`,
+            { signal: controller.signal }
+        );
+        clearTimeout(timeoutId);
+
+        if (!response.ok) throw new Error('DEV.to HTTP ' + response.status);
         const data = await response.json();
 
         if (Array.isArray(data) && data.length > 0) {
-            fetchedArticles = data.map(article => {
-                let rawTags = [];
-                if (Array.isArray(article.tag_list) && article.tag_list.length > 0) {
-                    rawTags = article.tag_list;
-                } else if (typeof article.tags === 'string' && article.tags.trim().length > 0) {
-                    rawTags = article.tags.split(',').map(t => t.trim());
-                } else if (Array.isArray(article.tags)) {
-                    rawTags = article.tags;
-                } else {
-                    rawTags = ['php', 'laravel'];
-                }
+            allArticles = data
+                .map(article => {
+                    let rawTags = [];
+                    if (Array.isArray(article.tag_list) && article.tag_list.length > 0) {
+                        rawTags = article.tag_list;
+                    } else if (typeof article.tags === 'string' && article.tags.trim().length > 0) {
+                        rawTags = article.tags.split(',').map(t => t.trim());
+                    } else if (Array.isArray(article.tags) && article.tags.length > 0) {
+                        rawTags = article.tags;
+                    } else {
+                        rawTags = ['php', 'laravel'];
+                    }
 
-                return {
-                    id: Number(article.id),
-                    date: new Date(article.published_at).toLocaleDateString('en-US', { day: '2-digit', month: 'SHORT', year: 'numeric' }).toUpperCase(),
-                    title: article.title || "Untitled Article",
-                    description: article.description || "",
-                    url: article.canonical_url || article.url || "#",
-                    reading_time_minutes: article.reading_time_minutes || 3,
-                    cover_image: article.cover_image || article.social_image || null,
-                    tags: rawTags.map(t => t.toLowerCase().trim())
-                };
-            });
+                    return {
+                        id: Number(article.id),
+                        date: article.published_at
+                            ? new Date(article.published_at)
+                                .toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })
+                                .toUpperCase()
+                            : "RECENT",
+                        title: article.title || "Untitled Article",
+                        description: article.description || "",
+                        url: article.canonical_url || article.url || "#",
+                        reading_time_minutes: article.reading_time_minutes || 3,
+                        cover_image: article.cover_image || article.social_image || null,
+                        tags: rawTags.map(t => String(t).toLowerCase().trim()).filter(Boolean)
+                    };
+                })
+                .sort((a, b) => b.id - a.id);
 
-            fetchedArticles.sort((a, b) => b.id - a.id);
-            return fetchedArticles;
+            renderHomeArticlesWidget();
+            if (document.getElementById('articles-grid-container')) {
+                renderTagFilters();
+                updateArticlesGridUI();
+            }
         }
-    } catch (error) {
-        console.warn("Dev.to API offline. Using fallback blogs array:", error);
+    } catch (_) {
+        // Keep fallback articles when offline or blocked
     }
 
-    fetchedArticles = (portfolioData.blogs || []).map(b => ({
-        ...b,
-        id: Number(b.id),
-        tags: Array.isArray(b.tags) ? b.tags.map(t => t.toLowerCase().trim()) : ['php', 'laravel']
-    })).sort((a, b) => b.id - a.id);
-
-    return fetchedArticles;
+    return allArticles;
 }
 
 // Navigation & Scroll Helpers
 window.navigate = function(page) {
     if (!app) return;
-    app.style.opacity = '0';
-    setTimeout(async () => {
-        if (page === 'home') {
-            await renderHome();
-        } else if (page === 'blog-list') {
-            window.articleState.currentPage = 1;
-            window.articleState.searchQuery = "";
-            window.articleState.selectedTag = "all";
-            await renderBlogList();
-        }
-        app.style.opacity = '1';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 180);
+    if (page === 'home') {
+        renderHome();
+        syncDevToArticles();
+    } else if (page === 'blog-list') {
+        window.articleState.currentPage = 1;
+        window.articleState.searchQuery = "";
+        window.articleState.selectedTag = "all";
+        renderBlogList();
+        syncDevToArticles();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 window.scrollToSection = function(id) {
-    const el = document.getElementById(id);
-    if (el) {
-        const yOffset = -96;
-        const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset;
-        window.scrollTo({ top: y, behavior: 'smooth' });
+    const scrollNow = () => {
+        const target = document.getElementById(id);
+        if (target) {
+            const yOffset = -96;
+            const y = target.getBoundingClientRect().top + window.pageYOffset + yOffset;
+            window.scrollTo({ top: y, behavior: 'smooth' });
+        }
+    };
+
+    if (document.getElementById(id)) {
+        scrollNow();
     } else {
-        window.navigate('home');
-        setTimeout(() => {
-            const target = document.getElementById(id);
-            if (target) {
-                const yOffset = -96;
-                const y = target.getBoundingClientRect().top + window.pageYOffset + yOffset;
-                window.scrollTo({ top: y, behavior: 'smooth' });
-            }
-        }, 280);
+        renderHome();
+        syncDevToArticles();
+        setTimeout(scrollNow, 60);
     }
 };
 
-// Interactive Detail Drawer / Modal for Proof of Work Artifacts
+// Proof of Work Detail Selection
 window.selectProofProject = function(projectId) {
     window.selectedProjectId = projectId;
     const project = portfolioData.proofOfWorkProjects.find(p => p.id === projectId);
@@ -158,8 +180,8 @@ window.selectProofProject = function(projectId) {
     document.querySelectorAll('.pow-tab-btn').forEach(btn => {
         const active = btn.getAttribute('data-pow-id') === projectId;
         btn.className = active
-            ? "pow-tab-btn text-left p-4 rounded-xl border border-amber-500/60 bg-amber-500/10 text-white transition"
-            : "pow-tab-btn text-left p-4 rounded-xl border border-white/10 bg-slate-900/60 text-slate-300 hover:border-amber-500/30 transition";
+            ? "pow-tab-btn w-full text-left p-4 rounded-xl border border-amber-500/60 bg-amber-500/10 text-white transition"
+            : "pow-tab-btn w-full text-left p-4 rounded-xl border border-white/10 bg-slate-900/60 text-slate-300 hover:border-amber-500/30 transition";
     });
 
     const detailContainer = document.getElementById('pow-detail-panel');
@@ -229,7 +251,7 @@ function renderProofProjectDetail(project) {
     `;
 }
 
-// Contact Inquiry Helper
+// Contact Inquiry Handler
 window.handleContactSubmit = function(event) {
     event.preventDefault();
     const name = document.getElementById('contact-name')?.value.trim() || '';
@@ -240,6 +262,18 @@ window.handleContactSubmit = function(event) {
     const body = encodeURIComponent(`Name: ${name}\nFocus Area: ${roleTopic}\n\nMessage:\n${message}`);
     window.location.href = `mailto:${portfolioData.email}?subject=${subject}&body=${body}`;
 };
+
+function renderHomeArticlesWidget() {
+    const container = document.getElementById('home-articles-list');
+    if (!container) return;
+    const homeArticles = allArticles.slice(0, 4);
+    container.innerHTML = homeArticles.map(b => `
+        <a href="${b.url}" target="_blank" rel="noopener noreferrer" class="p-4 bg-slate-900/60 rounded-xl border border-white/5 block cursor-pointer group hover:border-amber-500/40 transition">
+            <p class="text-[11px] text-amber-500 font-bold uppercase tracking-wider mb-1">${b.date} • ${b.reading_time_minutes} min read</p>
+            <h3 class="text-base font-bold text-slate-100 group-hover:text-amber-500 transition leading-snug">${b.title}</h3>
+        </a>
+    `).join('');
+}
 
 // Global Dynamic Footer Component
 function renderFooter() {
@@ -258,7 +292,7 @@ function renderFooter() {
                     <div class="flex items-center gap-4">
                         ${portfolioData.socials.map(s => `
                             <a href="${s.link}" target="_blank" rel="noopener noreferrer" aria-label="${s.label}" class="w-10 h-10 rounded-full bg-slate-900 border border-white/10 flex items-center justify-center text-slate-400 hover:text-amber-500 hover:border-amber-500/40 transition">
-                                <i class="${s.icon.includes('fab ') || s.icon.includes('fas ') ? s.icon : `fab ${s.icon}`} text-base"></i>
+                                <i class="${s.iconClass} text-base"></i>
                             </a>
                         `).join('')}
                     </div>
@@ -266,7 +300,7 @@ function renderFooter() {
 
                 <div class="border-t border-white/5 mt-8 pt-8 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-400 gap-4">
                     <p>© ${portfolioData.name} — ${currentYear}. All rights reserved.</p>
-                    <button type="button" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="text-amber-500 hover:underline flex items-center gap-1 font-semibold">
+                    <button type="button" data-scroll-top="true" class="text-amber-500 hover:underline flex items-center gap-1 font-semibold bg-transparent border-0 cursor-pointer">
                         Back to top <i class="fas fa-arrow-up text-[10px]"></i>
                     </button>
                 </div>
@@ -276,9 +310,7 @@ function renderFooter() {
 }
 
 // HOME PAGE VIEW
-async function renderHome() {
-    const articles = await fetchDevToArticles();
-    const homeArticles = articles.slice(0, 4);
+function renderHome() {
     const activeProject = portfolioData.proofOfWorkProjects.find(p => p.id === window.selectedProjectId) || portfolioData.proofOfWorkProjects[0];
 
     app.innerHTML = `
@@ -299,12 +331,12 @@ async function renderHome() {
 
                     <div class="flex flex-wrap items-center justify-center md:justify-start gap-4">
                         <a href="${portfolioData.resumeLink}" target="_blank" rel="noopener noreferrer" class="btn-gold">
-                            <i class="fas fa-file-arrow-down mr-2"></i> Download Resume
+                            <i class="fas fa-download mr-2"></i> Download Resume
                         </a>
                         <a href="https://www.linkedin.com/in/anashussain284/" target="_blank" rel="noopener noreferrer" class="btn-outline-gold">
                             <i class="fab fa-linkedin mr-2"></i> LinkedIn Profile
                         </a>
-                        <button type="button" onclick="scrollToSection('contact')" class="btn-outline-gold">
+                        <button type="button" data-scroll="contact" class="btn-outline-gold">
                             <i class="fas fa-envelope mr-2"></i> Contact
                         </button>
                     </div>
@@ -340,7 +372,7 @@ async function renderHome() {
                     <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         ${portfolioData.about.pillars.map(pillar => `
                             <div class="bg-slate-950/60 border border-white/5 rounded-xl p-4">
-                                <i class="fas ${pillar.icon} text-amber-500 text-base mb-2.5 block"></i>
+                                <i class="${pillar.iconClass} text-amber-500 text-base mb-2.5 block"></i>
                                 <h3 class="text-sm font-bold text-white mb-1.5">${pillar.title}</h3>
                                 <p class="text-xs text-slate-400 leading-relaxed">${pillar.text}</p>
                             </div>
@@ -411,7 +443,7 @@ async function renderHome() {
                             <div>
                                 <div class="flex items-center gap-3 mb-4">
                                     <div class="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500">
-                                        <i class="fas ${group.icon}"></i>
+                                        <i class="${group.iconClass}"></i>
                                     </div>
                                     <h3 class="text-lg font-bold text-white">${group.title}</h3>
                                 </div>
@@ -586,19 +618,12 @@ async function renderHome() {
                             <h2 class="text-2xl font-bold text-white">Knowledge <span class="gradient-text">Sharing</span></h2>
                             <p class="text-xs text-slate-400 mt-0.5">Articles on DEV.to — expanding into delivery, Agile &amp; leadership</p>
                         </div>
-                        <button type="button" onclick="window.navigate('blog-list')" class="text-amber-500 hover:underline cursor-pointer font-bold text-xs uppercase tracking-wider shrink-0">
+                        <button type="button" data-nav="blog-list" class="text-amber-500 hover:underline cursor-pointer font-bold text-xs uppercase tracking-wider shrink-0 bg-transparent border-0">
                             View All
                         </button>
                     </div>
                     <div class="scroll-container custom-scroll overflow-y-auto flex-1 pr-2">
-                        <div class="space-y-4">
-                            ${homeArticles.map(b => `
-                                <a href="${b.url}" target="_blank" rel="noopener noreferrer" class="p-4 bg-slate-900/60 rounded-xl border border-white/5 block cursor-pointer group hover:border-amber-500/40 transition">
-                                    <p class="text-[11px] text-amber-500 font-bold uppercase tracking-wider mb-1">${b.date} • ${b.reading_time_minutes} min read</p>
-                                    <h3 class="text-base font-bold text-slate-100 group-hover:text-amber-500 transition leading-snug">${b.title}</h3>
-                                </a>
-                            `).join('')}
-                        </div>
+                        <div id="home-articles-list" class="space-y-4"></div>
                     </div>
                 </div>
 
@@ -650,7 +675,7 @@ async function renderHome() {
                             </div>
                         </div>
 
-                        <form onsubmit="window.handleContactSubmit(event)" class="space-y-4">
+                        <form id="contact-form" class="space-y-4">
                             <div>
                                 <label for="contact-name" class="block text-xs font-semibold text-slate-300 mb-1">Your Name</label>
                                 <input id="contact-name" type="text" required placeholder="Jane Doe" class="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
@@ -663,7 +688,7 @@ async function renderHome() {
                                 <label for="contact-message" class="block text-xs font-semibold text-slate-300 mb-1">Message</label>
                                 <textarea id="contact-message" rows="3" required placeholder="Share role details or project context..." class="w-full bg-slate-950/80 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500"></textarea>
                             </div>
-                            <button type="submit" class="btn-gold w-full sm:w-auto">Send Inquiry</button>
+                            <button type="submit" class="btn-gold w-full sm:w-auto border-0 cursor-pointer">Send Inquiry</button>
                         </form>
                     </div>
                 </div>
@@ -673,14 +698,20 @@ async function renderHome() {
 
         ${renderFooter()}
     `;
+
+    renderHomeArticlesWidget();
+    const contactForm = document.getElementById('contact-form');
+    if (contactForm) {
+        contactForm.addEventListener('submit', window.handleContactSubmit);
+    }
 }
 
-// ARTICLES INTERACTIVE LOGIC
+// ARTICLES FILTERING & PAGINATION
 function filterArticles() {
     const query = window.articleState.searchQuery.toLowerCase().trim();
     const selectedTag = window.articleState.selectedTag.toLowerCase();
 
-    return fetchedArticles.filter(article => {
+    return allArticles.filter(article => {
         const matchesQuery = !query ||
             article.title.toLowerCase().includes(query) ||
             (article.description && article.description.toLowerCase().includes(query)) ||
@@ -710,6 +741,37 @@ window.handlePageChange = function(newPage) {
     updateArticlesGridUI();
     window.scrollTo({ top: 180, behavior: 'smooth' });
 };
+
+function renderTagFilters() {
+    const filterBar = document.getElementById('articles-tag-filters');
+    if (!filterBar) return;
+
+    const tagsSet = new Set();
+    allArticles.forEach(article => {
+        if (Array.isArray(article.tags)) {
+            article.tags.forEach(t => tagsSet.add(String(t).toLowerCase().trim()));
+        }
+    });
+    const uniqueTags = Array.from(tagsSet).sort();
+
+    filterBar.innerHTML = `
+        <span class="text-xs text-slate-500 font-semibold mr-1">Filter Tag:</span>
+        <button type="button" data-tag="all" class="tag-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition bg-amber-500 text-black shadow-lg shadow-amber-500/20">
+            All
+        </button>
+        ${uniqueTags.map(tag => `
+            <button type="button" data-tag="${tag}" class="tag-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition bg-slate-900/80 text-slate-400 hover:text-white border border-white/10">
+                #${tag}
+            </button>
+        `).join('')}
+    `;
+
+    filterBar.querySelectorAll('.tag-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            window.handleTagSelect(btn.getAttribute('data-tag'));
+        });
+    });
+}
 
 function updateArticlesGridUI() {
     const filtered = filterArticles();
@@ -754,8 +816,7 @@ function updateArticlesGridUI() {
         }
     }
 
-    const tagButtons = document.querySelectorAll('.tag-btn');
-    tagButtons.forEach(btn => {
+    document.querySelectorAll('.tag-btn').forEach(btn => {
         const tagValue = btn.getAttribute('data-tag');
         if (tagValue === window.articleState.selectedTag) {
             btn.className = "tag-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition bg-amber-500 text-black shadow-lg shadow-amber-500/20";
@@ -773,7 +834,7 @@ function updateArticlesGridUI() {
             for (let i = 1; i <= totalPages; i++) {
                 const isActive = i === window.articleState.currentPage;
                 pageBtns += `
-                    <button type="button" onclick="window.handlePageChange(${i})" class="w-9 h-9 rounded-lg text-xs font-bold transition ${isActive ? 'bg-amber-500 text-black' : 'bg-slate-900 border border-white/10 text-slate-300 hover:border-amber-500/50'}">
+                    <button type="button" data-page="${i}" class="page-num-btn w-9 h-9 rounded-lg text-xs font-bold transition ${isActive ? 'bg-amber-500 text-black' : 'bg-slate-900 border border-white/10 text-slate-300 hover:border-amber-500/50'}">
                         ${i}
                     </button>
                 `;
@@ -781,31 +842,33 @@ function updateArticlesGridUI() {
 
             paginationContainer.innerHTML = `
                 <div class="flex items-center justify-center gap-2 mt-12">
-                    <button type="button" onclick="window.handlePageChange(${window.articleState.currentPage - 1})" ${window.articleState.currentPage === 1 ? 'disabled' : ''} class="px-3.5 h-9 rounded-lg text-xs font-bold bg-slate-900 border border-white/10 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:border-amber-500/50 transition">
+                    <button type="button" id="prev-page-btn" ${window.articleState.currentPage === 1 ? 'disabled' : ''} class="px-3.5 h-9 rounded-lg text-xs font-bold bg-slate-900 border border-white/10 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:border-amber-500/50 transition">
                         <i class="fas fa-chevron-left mr-1"></i> Prev
                     </button>
                     ${pageBtns}
-                    <button type="button" onclick="window.handlePageChange(${window.articleState.currentPage + 1})" ${window.articleState.currentPage === totalPages ? 'disabled' : ''} class="px-3.5 h-9 rounded-lg text-xs font-bold bg-slate-900 border border-white/10 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:border-amber-500/50 transition">
+                    <button type="button" id="next-page-btn" ${window.articleState.currentPage === totalPages ? 'disabled' : ''} class="px-3.5 h-9 rounded-lg text-xs font-bold bg-slate-900 border border-white/10 text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:border-amber-500/50 transition">
                         Next <i class="fas fa-chevron-right ml-1"></i>
                     </button>
                 </div>
             `;
+
+            document.getElementById('prev-page-btn')?.addEventListener('click', () => {
+                if (window.articleState.currentPage > 1) window.handlePageChange(window.articleState.currentPage - 1);
+            });
+            document.getElementById('next-page-btn')?.addEventListener('click', () => {
+                if (window.articleState.currentPage < totalPages) window.handlePageChange(window.articleState.currentPage + 1);
+            });
+            paginationContainer.querySelectorAll('.page-num-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    window.handlePageChange(Number(btn.getAttribute('data-page')));
+                });
+            });
         }
     }
 }
 
 // FULL ARTICLES PAGE VIEW
-async function renderBlogList() {
-    const articles = await fetchDevToArticles();
-
-    const tagsSet = new Set();
-    articles.forEach(article => {
-        if (Array.isArray(article.tags)) {
-            article.tags.forEach(t => tagsSet.add(t.toLowerCase().trim()));
-        }
-    });
-    const uniqueTags = Array.from(tagsSet).sort();
-
+function renderBlogList() {
     app.innerHTML = `
         <div class="max-w-6xl mx-auto px-6 min-h-[70vh]">
 
@@ -822,34 +885,16 @@ async function renderBlogList() {
                                type="text"
                                value="${window.articleState.searchQuery}"
                                placeholder="Search articles..."
-                               oninput="window.handleSearchInput(event)"
                                class="w-full bg-slate-900/90 border border-white/10 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500/60 transition">
                     </div>
 
-                    <button type="button" onclick="window.navigate('home')" class="text-amber-500 cursor-pointer font-bold uppercase tracking-wider text-xs hover:underline flex items-center gap-2 shrink-0">
+                    <button type="button" data-nav="home" class="text-amber-500 cursor-pointer font-bold uppercase tracking-wider text-xs hover:underline flex items-center gap-2 shrink-0 bg-transparent border-0">
                         <i class="fas fa-arrow-left"></i> Home
                     </button>
                 </div>
             </div>
 
-            <div class="mb-8 flex flex-wrap items-center gap-2">
-                <span class="text-xs text-slate-500 font-semibold mr-1">Filter Tag:</span>
-
-                <button type="button" onclick="window.handleTagSelect('all')"
-                        data-tag="all"
-                        class="tag-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition bg-amber-500 text-black shadow-lg shadow-amber-500/20">
-                    All
-                </button>
-
-                ${uniqueTags.map(tag => `
-                    <button type="button" onclick="window.handleTagSelect('${tag}')"
-                            data-tag="${tag}"
-                            class="tag-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition bg-slate-900/80 text-slate-400 hover:text-white border border-white/10">
-                        #${tag}
-                    </button>
-                `).join('')}
-            </div>
-
+            <div id="articles-tag-filters" class="mb-8 flex flex-wrap items-center gap-2"></div>
             <div id="articles-grid-container" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
             <div id="articles-pagination"></div>
 
@@ -858,8 +903,34 @@ async function renderBlogList() {
         ${renderFooter()}
     `;
 
+    const searchInput = document.getElementById('article-search-input');
+    if (searchInput) {
+        searchInput.addEventListener('input', window.handleSearchInput);
+    }
+
+    renderTagFilters();
     updateArticlesGridUI();
 }
 
+// Delegated listeners for top nav & dynamic buttons
+document.addEventListener('click', (e) => {
+    const navBtn = e.target.closest('[data-nav]');
+    if (navBtn) {
+        window.navigate(navBtn.getAttribute('data-nav'));
+        return;
+    }
+
+    const scrollBtn = e.target.closest('[data-scroll]');
+    if (scrollBtn) {
+        window.scrollToSection(scrollBtn.getAttribute('data-scroll'));
+        return;
+    }
+
+    if (e.target.closest('[data-scroll-top="true"]')) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+});
+
 // INITIAL STARTUP
-window.navigate('home');
+renderHome();
+syncDevToArticles();

@@ -1,7 +1,7 @@
 const portfolioData = {
     name: "Anas Hussain M",
     roleBadge: "IT Project Management • Agile Delivery • Technical Leadership • Team Management",
-    headline: "Driving Software Delivery Through <span class='gradient-text'>Technical Leadership, Agile Practices</span> &amp; Effective Team Management.",
+    headline: "Driving Software Delivery Through <span class='gradient-text'>Technical Leadership, Agile Practices</span> & Effective Team Management.",
     subheadline: "Software Engineering Professional and Technical Team Lead with 7+ years of experience in software development, engineering team leadership (teams of 5–10), project coordination, effort estimation, and Agile execution—transitioning into dedicated Project, Delivery, and Agile management roles.",
     targetRoles: [
         "IT Project Manager",
@@ -25,10 +25,10 @@ const portfolioData = {
     devToUsername: "anashussain284",
 
     socials: [
-        { label: "LinkedIn", icon: "fa-linkedin", link: "https://www.linkedin.com/in/anashussain284/" },
-        { label: "GitHub", icon: "fa-github", link: "https://github.com/anashussain284" },
-        { label: "DEV.to", icon: "fa-dev", link: "https://dev.to/anashussain284" },
-        { label: "Stack Overflow", icon: "fab fa-stack-overflow", link: "https://stackoverflow.com/users/14830068/anas-hussain-m" }
+        { label: "LinkedIn", iconClass: "fab fa-linkedin", link: "https://www.linkedin.com/in/anashussain284/" },
+        { label: "GitHub", iconClass: "fab fa-github", link: "https://github.com/anashussain284" },
+        { label: "DEV.to", iconClass: "fab fa-dev", link: "https://dev.to/anashussain284" },
+        { label: "Stack Overflow", iconClass: "fab fa-stack-overflow", link: "https://stackoverflow.com/users/14830068/anas-hussain-m" }
     ],
 
     about: {
@@ -41,22 +41,22 @@ const portfolioData = {
         ],
         pillars: [
             {
-                icon: "fa-compass-drafting",
+                iconClass: "fas fa-compass-drafting",
                 title: "Engineering-Informed Judgment",
                 text: "Understands codebases, architecture trade-offs, dependencies, and technical debt when planning delivery."
             },
             {
-                icon: "fa-users-gear",
+                iconClass: "fas fa-users-cog",
                 title: "People & Team Leadership",
                 text: "Experienced in task allocation, workload distribution, mentoring, performance reviews, and conflict resolution."
             },
             {
-                icon: "fa-arrows-spin",
+                iconClass: "fas fa-sync-alt",
                 title: "Agile Execution & Visibility",
                 text: "Hands-on with daily stand-ups, sprint tracking, reviews, retrospectives, blocker removal, and status reporting."
             },
             {
-                icon: "fa-handshake",
+                iconClass: "fas fa-handshake",
                 title: "Stakeholder Alignment",
                 text: "Collaborates with clients, customer success, and delivery leadership to clarify scope and manage expectations."
             }
@@ -137,7 +137,7 @@ const portfolioData = {
     competencyGroups: [
         {
             title: "Project & Delivery Management",
-            icon: "fa-diagram-project",
+            iconClass: "fas fa-project-diagram",
             items: [
                 "Project Coordination",
                 "Project Execution",
@@ -153,7 +153,7 @@ const portfolioData = {
         },
         {
             title: "Agile & Scrum",
-            icon: "fa-repeat",
+            iconClass: "fas fa-redo",
             items: [
                 "Agile Methodology",
                 "Scrum Framework",
@@ -168,7 +168,7 @@ const portfolioData = {
         },
         {
             title: "People & Team Management",
-            icon: "fa-people-group",
+            iconClass: "fas fa-users",
             items: [
                 "Engineering Team Leadership",
                 "Workload Distribution",
@@ -182,7 +182,7 @@ const portfolioData = {
         },
         {
             title: "Stakeholder Management",
-            icon: "fa-comments",
+            iconClass: "fas fa-comments",
             items: [
                 "Client Communication",
                 "Requirement Gathering & Clarification",
@@ -195,7 +195,7 @@ const portfolioData = {
         },
         {
             title: "Risk & Quality Management",
-            icon: "fa-shield-halved",
+            iconClass: "fas fa-shield-alt",
             items: [
                 "Risk Identification",
                 "Issue Management",
@@ -698,7 +698,7 @@ const portfolioData = {
             title: "Eliminate Conditional Logic with Polymorphism in PHP & Laravel",
             reading_time_minutes: 14,
             url: "https://dev.to/anashussain284/kill-your-conditionals-mastering-polymorphism-in-php-laravel-2el0",
-            description: "Replace cluttered `if/else` or `switch` statements with clean polymorphic behavior using interface-driven execution.",
+            description: "Replace cluttered if/else or switch statements with clean polymorphic behavior using interface-driven execution.",
             tags: ["php", "design-pattern", "object-design-fundamentals", "oop"]
         },
         {
