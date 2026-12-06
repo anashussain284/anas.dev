@@ -34,10 +34,10 @@ body {
     left: 0;
     width: 100%;
     z-index: 50;
-    padding: 1rem;
+    padding: 0.85rem 1rem;
     display: flex;
     justify-content: center;
-    background: rgba(11, 15, 25, 0.85);
+    background: rgba(11, 15, 25, 0.88);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -45,33 +45,40 @@ body {
 
 .nav-glass {
     display: flex;
-    gap: 1.5rem;
-    padding: 0.5rem 1.75rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.15rem;
+    padding: 0.5rem 1.5rem;
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 9999px;
     box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
 }
 
-.nav-glass span {
+.nav-link-btn {
+    background: transparent;
+    border: none;
     color: #94a3b8;
-    font-size: 0.85rem;
+    font-size: 0.78rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.25s ease;
+    transition: color 0.2s ease;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+    padding: 0.15rem 0;
 }
 
-.nav-glass span:hover {
+.nav-link-btn:hover,
+.nav-link-btn:focus-visible {
     color: var(--gold);
+    outline: none;
 }
 
 /* MAIN CONTENT CONTAINER */
 #app-root {
     position: relative;
     z-index: 10;
-    transition: opacity 0.3s ease;
+    transition: opacity 0.25s ease;
 }
 
 /* GRADIENTS & CARDS */
@@ -82,17 +89,17 @@ body {
 }
 
 .glass-card {
-    background: rgba(17, 24, 39, 0.7);
+    background: rgba(17, 24, 39, 0.74);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 1.25rem;
     padding: 1.75rem;
-    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .glass-card:hover {
-    transform: translateY(-4px);
+    transform: translateY(-3px);
     border-color: rgba(245, 158, 11, 0.35);
     box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.6);
 }
@@ -102,18 +109,39 @@ body {
     background: var(--gold);
     color: #000000;
     font-weight: 700;
-    padding: 0.75rem 1.5rem;
+    padding: 0.75rem 1.4rem;
     border-radius: 0.75rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.25s ease;
-    font-size: 0.95rem;
+    transition: all 0.2s ease;
+    font-size: 0.9rem;
 }
 
 .btn-gold:hover {
-    box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+    box-shadow: 0 0 20px rgba(245, 158, 11, 0.35);
     transform: translateY(-2px);
+}
+
+.btn-outline-gold {
+    background: rgba(15, 23, 42, 0.75);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    font-weight: 600;
+    padding: 0.72rem 1.3rem;
+    border-radius: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.btn-outline-gold:hover {
+    background: var(--gold);
+    color: #000000;
+    border-color: var(--gold);
 }
 
 /* CUSTOM SCROLLBARS */
