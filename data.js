@@ -2,7 +2,7 @@ const portfolioData = {
     name: "Anas Hussain M",
     roleBadge: "IT Project Management • Agile Delivery • Technical Leadership • Team Management",
     headline: "Driving Software Delivery Through <span class='gradient-text'>Technical Leadership, Agile Practices</span> & Effective Team Management.",
-    subheadline: "Software Engineering Professional and Technical Team Lead with 7+ years of experience in software development, engineering team leadership (teams of 5–10), project coordination, effort estimation, and Agile execution—transitioning into dedicated Project, Delivery, and Agile management roles.",
+    subheadline: "Software Engineering Professional and Technical Team Lead with 7+ years of experience in software development, engineering team leadership (teams of 5–15), project coordination, effort estimation, and Agile execution—transitioning into dedicated Project, Delivery, and Agile management roles.",
     targetRoles: [
         "IT Project Manager",
         "Technical Project Manager",
@@ -35,7 +35,7 @@ const portfolioData = {
         title: "About Me",
         subtitle: "A natural progression from hands-on engineering and team leadership into project and delivery management.",
         paragraphs: [
-            "I am a software engineering professional with 7+ years of industry experience who has progressively grown from building backend applications into leading engineering teams of 5 to 10 members, coordinating technical deliverables, and partnering with stakeholders.",
+            "I am a software engineering professional with 7+ years of industry experience who has progressively grown from building backend applications into leading engineering teams of 5 to 20 members, coordinating technical deliverables, and partnering with stakeholders.",
             "Because my career is rooted in software engineering, I understand technical dependencies, estimation trade-offs, implementation risks, and release complexities firsthand. That engineering foundation helps me bridge business expectations and technical execution realistically rather than managing in a vacuum.",
             "I am actively transitioning into dedicated management positions—such as IT Project Manager, Technical Project Manager, Delivery Manager, Technical Delivery Manager, Agile Delivery Lead, and Scrum Master—bringing honest, grounded execution experience and structured leadership habits."
         ],
@@ -471,7 +471,7 @@ const portfolioData = {
             "PMI Agile Certified Practitioner (PMI-ACP) — Planned"
         ],
         ongoingDevelopment: [
-            "Hands-on leadership of 5–10 member engineering teams in Agile/Scrum environments.",
+            "Hands-on leadership of 5–15 member engineering teams in Agile/Scrum environments.",
             "Building management case studies, delivery simulations, and governance playbooks.",
             "Expanding technical writing into Agile delivery, engineering leadership, and project execution."
         ]

@@ -336,9 +336,9 @@ function renderHome() {
                         <a href="https://www.linkedin.com/in/anashussain284/" target="_blank" rel="noopener noreferrer" class="btn-outline-gold">
                             <i class="fab fa-linkedin mr-2"></i> LinkedIn Profile
                         </a>
-                        <button type="button" data-scroll="contact" class="btn-outline-gold">
-                            <i class="fas fa-envelope mr-2"></i> Contact
-                        </button>
+                        <a href="https://dev.to/anashussain284" target="_blank" rel="noopener noreferrer" class="btn-outline-gold">
+                            <i class="fab fa-dev mr-2"></i> DevTo Profile
+                        </a>
                     </div>
 
                     <p class="text-xs text-slate-400 mt-5">
