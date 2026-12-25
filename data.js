@@ -19,7 +19,7 @@ const portfolioData = {
         "Stakeholder & Client Alignment"
     ],
     photoUrl: "anasHussain.jpg",
-    resumeLink: "https://drive.google.com/file/d/1pMZImOD1UfHlscVkYuFtNsOQdzHUP6l9/view?usp=sharing",
+    resumeLink: "https://drive.google.com/file/d/1ZvUz42HkdYhe2-aKMgx_A3mMZzsoH-R9/view?usp=sharing",
     email: "anashussain284@gmail.com",
     phone: "+91 8078499987",
     devToUsername: "anashussain284",
